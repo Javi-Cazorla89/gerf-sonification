@@ -14,6 +14,9 @@ import {
 } from "./config/audio";
 import type { Clip, SoundStyleId, Status, TrackId, TrackModel } from "./types/audio";
 
+// Playback tracing, in development only.
+const debug = import.meta.env.DEV ? console.log : () => {};
+
 // Is this audio URL already in the service worker's Cache Storage? This is the
 // authoritative offline check: the SW caches audio with a GET, and
 // `caches.match` (ignoreSearch, so it ignores any ?__WB_REVISION__) finds it
@@ -53,35 +56,35 @@ async function resolvePlayablePath(
   const styled = stylePath(styleId, fileName);
   const original = originalPath(fileName);
   const online = typeof navigator === "undefined" || navigator.onLine !== false;
-  console.log("[audio] style:", styleId, "| fileName:", fileName, "| online:", online);
+  debug("[audio] style:", styleId, "| fileName:", fileName, "| online:", online);
 
   // 1) Cache Storage first — works fully offline.
-  console.log("[audio] checking styled (cache):", styled);
+  debug("[audio] checking styled (cache):", styled);
   if (await cachedAudio(styled)) {
-    console.log("[audio] cache HIT styled → resolved:", styled);
+    debug("[audio] cache HIT styled → resolved:", styled);
     return styled;
   }
-  console.log("[audio] cache MISS styled → fallback to original");
+  debug("[audio] cache MISS styled → fallback to original");
 
-  console.log("[audio] checking original (cache):", original);
+  debug("[audio] checking original (cache):", original);
   if (await cachedAudio(original)) {
-    console.log("[audio] cache HIT original → resolved:", original);
+    debug("[audio] cache HIT original → resolved:", original);
     return original;
   }
-  console.log("[audio] cache MISS original");
+  debug("[audio] cache MISS original");
 
   // 2) Online only — fall back to a network HEAD probe (styled, then original).
   if (online) {
     if (await networkExists(styled)) {
-      console.log("[audio] network OK styled → resolved:", styled);
+      debug("[audio] network OK styled → resolved:", styled);
       return styled;
     }
-    console.log("[audio] network miss styled → trying original");
+    debug("[audio] network miss styled → trying original");
     if (await networkExists(original)) {
-      console.log("[audio] network OK original → resolved:", original);
+      debug("[audio] network OK original → resolved:", original);
       return original;
     }
-    console.log("[audio] network miss original");
+    debug("[audio] network miss original");
   }
 
   console.error("[audio] UNRESOLVED — marking missing:", { styled, original });
@@ -178,7 +181,7 @@ const App = () => {
         // Resolve which file to play BEFORE touching the Audio API. This probes
         // the styled folder, then original/, and only returns null if neither
         // exists — so an empty styled folder never causes a false "Missing file".
-        console.log("Selected style:", styleRef.current, "| clip.fileName:", clip.fileName);
+        debug("Selected style:", styleRef.current, "| clip.fileName:", clip.fileName);
         const resolved = await resolvePlayablePath(clip.fileName, styleRef.current);
         if (stopRequestedRef.current) break;
         if (!resolved) {
@@ -186,7 +189,7 @@ const App = () => {
           setProgressByClipId((p) => ({ ...p, [clip.id]: 1 }));
           continue;
         }
-        console.log("Resolved path:", resolved);
+        debug("Resolved path:", resolved);
 
         await new Promise<void>((resolve) => {
           const audio = new Audio(resolved);
