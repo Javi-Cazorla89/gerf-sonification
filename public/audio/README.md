@@ -5,8 +5,8 @@ Folder-based audio styles. Every folder uses the **same base filenames**.
 ```
 original/    raw recordings (source of truth) + optional .mid metadata
 strings/     string-orchestra renders
-electronic/  synth / electronic renders
-funny/       toy marimba / xylophone renders
+electronic/  calm pad renders, shown as "Calm" in the app
+funny/       cartoon speaking-voice renders
 ```
 
 - The app plays `/audio/<style>/<file>` and falls back to `/audio/original/<file>`
