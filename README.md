@@ -1,15 +1,33 @@
-# GERF Sonification — Brain & Gut Studio
+# Sir Tone's Music Studio
 
-A playful React app for sonifying GERF brain/gut recordings. Add Brain and Gut
-sounds, layer them, and play them together. "Sir Tone" can play every sound in
-one of three styles.
+[![CI](https://github.com/Javi-Cazorla89/gerf-sonification/actions/workflows/ci.yml/badge.svg)](https://github.com/Javi-Cazorla89/gerf-sonification/actions/workflows/ci.yml)
+
+A web app that lets children make music from serotonin signals. You pick sounds from brain, gut and skin cells, layer
+them on three tracks and press play, and Sir Tone performs them as a string orchestra, a calm pad or a cartoon voice.
+
+**[Try it live](https://gerf-sonification.vercel.app)**
+
+![The studio with sounds on the brain, gut and skin tracks, and their signals drawn below](docs/studio.png)
+
+- **Works offline.** It installs on an iPad and runs without a connection, including the audio. Safari asks for audio
+  in byte ranges, which an ordinary cache can't answer, so the service worker has a separate range-capable cache.
+- **Three styles from one recording.** A Python script renders each clip's MIDI file in every style. If a style is
+  missing, the app plays the original.
+- **The signal graphs are synthetic.** They are generated from each clip's notes to look like the lab's recordings
+  (fast-scan cyclic voltammetry), and are not real measurements.
+
+**Built with** React, TypeScript and Vite, with a Workbox service worker and Python for the audio.
+
+It is part of the Hashemi Lab's work on turning serotonin recordings into sound. The analysis software behind that is a
+team project, in [serotonin-sonification](https://github.com/pablopriet/serotonin-sonification).
 
 ## Quick start
 
 ```bash
 npm install
 npm run dev      # http://localhost:5173
-npx tsc --noEmit # type-check
+npm test         # every sound, style and graph exists, labels, paths
+npm run build    # type-check and production build
 ```
 
 ## Offline use on iPad (installable PWA)
@@ -69,11 +87,11 @@ base filenames**:
 ```
 public/audio/original/    raw recordings (source of truth) + optional .mid
 public/audio/strings/     string-orchestra renders
-public/audio/electronic/  synth / electronic renders
+public/audio/electronic/  calm pad renders
 public/audio/funny/       cartoon speaking-voice ("wah/doo/bop/yah") renders
 ```
 
-The UI style picker offers **String Orchestra**, **Electronic**, and **Funny**
+The UI style picker offers **String Orchestra**, **Calm** (the `electronic` folder), and **Funny**
 (default **Funny**). At play time the app tries `/audio/<style>/<file>` and
 **falls back to `/audio/original/<file>`** when the styled file is missing — so
 the app always works, even with empty style folders. Drop styled wavs in and the
@@ -83,7 +101,7 @@ picker starts using them immediately; no code change needed.
 
 The style folders are populated by rendering the `.mid` files that sit next to
 each original `.wav` (in `public/audio/original/`). Files without a matching MIDI
-(e.g. the ZB5 recordings) are skipped and keep falling back to the original.
+are skipped and keep falling back to the original.
 
 ### 1. Install the Python deps
 
@@ -107,8 +125,7 @@ python3 scripts/render_styles.py --only brain_diffusion_3peaks_no-drug --force  
 ```
 
 The built-in synth voices are: **strings** = smooth sustained string pad (no
-vibrato/detune warble); **electronic** = clean band-limited synth, bright but
-not piercing; **funny** = cartoon speaking voice that babbles "wah/doo/bop/yah"
+vibrato/detune warble); **electronic** = calm ambient pad; **funny** = cartoon speaking voice that babbles "wah/doo/bop/yah"
 following each note's pitch (formant-shaped, deliberately *not*
 xylophone/marimba/bells). Funny always uses this built-in vocal synth.
 
@@ -128,7 +145,7 @@ The script picks a renderer automatically (override with `--renderer`):
   **and** a SoundFont is available. Each style remaps the MIDI to a General MIDI
   program for the pitched styles:
   - strings → GM *String Ensemble 1*
-  - electronic → GM *Lead 2 (sawtooth)*
+  - electronic → **always** the built-in calm pad
   - funny → **always** the built-in cartoon vocal synth (never a GM program),
     even under fluidsynth
 
@@ -145,7 +162,7 @@ The script picks a renderer automatically (override with `--renderer`):
   Per-style SoundFont overrides live in `STYLES` in `scripts/render_styles.py`.
 
 - **`synth`** (built-in fallback) — a dependency-light `numpy` synth with a
-  hand-tuned voice per style (string ensemble / detuned synth lead / cartoon
+  hand-tuned voice per style (string ensemble / calm pad / cartoon
   vocal babble). No SoundFont needed; used automatically when fluidsynth is
   absent. This is what runs out of the box.
 
